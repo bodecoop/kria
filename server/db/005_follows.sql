@@ -6,7 +6,7 @@ create table public.follows (
 
     primary key (follower_id, following_id),
     constraint follows_not_self check (follower_id != following_id)
-)
+);
 
 -- Covers who follows user X (table covers everyone who user X follows)
 create index follows_following_id_idx on public.follows (following_id);
@@ -16,7 +16,7 @@ revoke all on public.follows from anon, authenticated;
 grant select, delete on public.follows to authenticated;
 grant insert (follower_id, following_id) on public.follows to authenticated;
 grant update (status) on public.follows to authenticated;
-grant all to public.follows to service_role;
+grant all on public.follows to service_role;
 
 -- RLS
 alter table public.follows enable row level security;
@@ -44,7 +44,6 @@ create policy "Followers can view following-only posts"
   using (
     is_published
     and visibility = 'followers'
-    and not is_anonymous
     and exists (
       select 1 from public.follows f
       where f.follower_id = (select auth.uid())
