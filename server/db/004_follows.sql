@@ -38,19 +38,52 @@ create policy "Users can unfollow or remove a follower"
   on public.follows for delete to authenticated
   using ((select auth.uid()) in (follower_id, following_id));
 
+-- Is the signed-in user an accepted follower of this person?
+create function public.is_accepted_follower(target uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.follows f
+    where f.follower_id = (select auth.uid())
+      and f.following_id = target
+      and f.status = 'accepted'
+  );
+$$;
+
+-- It only answers a question about the person asking, so visitors may call it.
+grant execute on function public.is_accepted_follower(uuid)
+  to anon, authenticated, service_role;
+
 -- Makes the 'followers' visibility option on posts work.
-create policy "Followers can view following-only posts"
+create policy "Followers can view followers-only and anonymous posts"
   on public.posts for select to authenticated
   using (
     is_published
-    and visibility = 'followers'
-    and exists (
-      select 1 from public.follows f
-      where f.follower_id = (select auth.uid())
-        and f.following_id = posts.post_owner
-        and f.status = 'accepted'
-    )
+    and visibility in ('followers', 'anonymous')
+    and public.is_accepted_follower(post_owner)
   );
+
+-- Public post feed everyone sees the trip, but post_owner is empty on anonymous posts unless the reader is the owner or an accepted follower.
+create view public.post_feed as
+select
+  id,
+  case
+    when visibility = 'public'
+      or post_owner = (select auth.uid())
+      or public.is_accepted_follower(post_owner)
+    then post_owner
+  end as post_owner,
+  visibility, show_receipts, title, destination, start_date, end_date,
+  num_people, departure_place, description, rating, cover_media_id, created_at
+from public.posts
+where is_published and visibility in ('anonymous', 'public');
+
+revoke all on public.post_feed from anon, authenticated;
+grant select on public.post_feed to anon, authenticated;
 
 -- Figure out what status to set the follow reqest to
 create function public.set_follow_status()

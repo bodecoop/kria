@@ -1,9 +1,12 @@
+-- Every stop on the trip, in order, INCLUDING posts.destination in public.posts
 create table public.post_places (
     post_id uuid not null references public.posts (id) on delete cascade,
     place_id uuid not null references public.places (id),
-    position int not null,
-    primary key (post_id, position)
+    position int not null check (position >= 1),
+    primary key (post_id, position) deferrable initially immediate
 );
+
+create index post_places_place_id_idx on public.post_places (place_id);
 
 -- Grants
 revoke all on public.post_places from anon, authenticated;

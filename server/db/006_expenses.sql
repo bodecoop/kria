@@ -1,7 +1,7 @@
 create table public.expenses (
     id uuid primary key default gen_random_uuid(),
     post_id uuid not null references public.posts (id) on delete cascade,
-    title text not null check (char_length(title) between 1 and 100),
+    title text not null check (char_length(trim(title)) between 1 and 100),
     category text not null default 'other' check (category in ('travel', 'lodging', 'activities', 'food', 'other')),
     amount numeric(14, 2) not null check (amount >= 0),
     currency char(3) not null default 'USD' check (currency ~ '^[A-Z]{3}$'),
@@ -17,7 +17,8 @@ create table public.expenses (
     rating numeric(3,2) check (rating between 0 and 5),
     created_at timestamptz not null default now(),
 
-    constraint expenses_split_count_matches check ((split = 'partial') = (split_count is not null))
+    constraint expenses_split_count_matches check ((split = 'partial') = (split_count is not null)),
+    constraint expenses_id_post_id_key unique (id, post_id)
 );
 
 create index expenses_post_id_idx on public.expenses (post_id);
@@ -82,13 +83,13 @@ create view public.post_category_totals as select
         e.post_id, 
         e.category, 
         e.currency,
-        round(sum(
+        sum(
             case e.split
                 when 'individual' then e.amount
                 when 'group' then e.amount / p.num_people
                 when 'partial' then e.amount / e.split_count
             end
-        ), 2) as per_person,
+        ) as per_person,
         bool_or(e.is_estimate) as has_estimate
     from public.expenses e
     join public.posts p on p.id = e.post_id
@@ -96,9 +97,7 @@ create view public.post_category_totals as select
         p.post_owner = (select auth.uid())
         or (p.is_published and p.visibility in ('public', 'anonymous'))
         or (
-            p.is_published and p.visibility = 'followers' and exists (
-                select 1 from public.follows f where (select auth.uid()) = f.follower_id and f.following_id = p.post_owner and f.status = 'accepted'
-            )
+            p.is_published and p.visibility = 'followers' and public.is_accepted_follower(p.post_owner)
         )
     group by e.post_id, e.category, e.currency;
 

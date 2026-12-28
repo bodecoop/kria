@@ -5,16 +5,16 @@ create table public.posts (
     visibility text not null default 'private' check (visibility in ('private', 'followers', 'anonymous', 'public')), -- anonymous: public, but the owner is hidden
     show_receipts boolean not null default true,
     -- trip details
-    title text not null check (char_length(title) <= 50),
+    title text not null check (char_length(trim(title)) between 1 and 50),
     destination uuid not null references public.places (id),
     start_date date not null,
     end_date date not null,
-    num_people integer not null default 1 check (num_people >= 1),
+    num_people integer not null check (num_people >= 1),
     -- optional details
     description text check (char_length(description) <= 1000),
     departure_place uuid references public.places (id),
     rating numeric(3, 2) check (rating between 0 and 5),
-    cover_photo text, -- Path to Supabase Storage
+    cover_media_id uuid, -- foreign key added in 007_media.sql
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
 
@@ -102,10 +102,10 @@ revoke all on public.posts from anon, authenticated;
 grant select on public.posts to anon, authenticated;
 grant insert (post_owner, is_published, visibility, show_receipts,
               title, destination, start_date, end_date, num_people,
-              departure_place, description, rating, cover_photo) on public.posts to authenticated;
+              departure_place, description, rating, cover_media_id) on public.posts to authenticated;
 grant update (is_published, visibility, show_receipts,
               title, destination, start_date, end_date, num_people,
-              departure_place, description, rating, cover_photo) on public.posts to authenticated;
+              departure_place, description, rating, cover_media_id) on public.posts to authenticated;
 grant delete on public.posts to authenticated;
 grant all on public.posts to service_role;
 
@@ -126,18 +126,3 @@ create policy "Users can update their own posts"
 
 create policy "Users can delete their own posts"
     on public.posts for delete to authenticated using ((select auth.uid()) = post_owner);
-
-
--- Public feed: hides the owner of anonymous posts, uses WHERE clause as RLS
-create view public.post_feed as
-select
-  id,
-  case when visibility = 'anonymous' then null else post_owner end as post_owner,
-  visibility = 'anonymous' as is_anonymous,
-  show_receipts, title, destination, start_date, end_date,
-  num_people, departure_place, description, rating, cover_photo, created_at
-from public.posts
-where is_published and visibility in ('public', 'anonymous');
-
-revoke all on public.post_feed from anon, authenticated;
-grant select on public.post_feed to anon, authenticated;

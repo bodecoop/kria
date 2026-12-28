@@ -5,9 +5,16 @@ create table public.places (
     type text not null check (type in ('city', 'park', 'other')),
     region text,
     country_code char(2) not null,
+    population bigint,
     latitude double precision not null check (latitude between -90 and 90),
     longitude double precision not null check (longitude between -180 and 180)
 );
+
+-- Helps with keyword search for places
+create extension if not exists pg_trgm with schema extensions;
+
+create index places_name_search_idx
+  on public.places using gin (name extensions.gin_trgm_ops);
 
 -- Grants (read-only for clients, only the server adds places)
 revoke all on public.places from anon, authenticated;
