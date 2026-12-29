@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 interface AuthContextType {
     user: User | null;
     loading: boolean;
-    signUp: (email: string, password: string) => Promise<AuthError | null>;
+    signUp: (email: string, password: string) => Promise<{ error: AuthError | null; needsConfirmation: boolean }>;
     login: (email: string, password: string) => Promise<AuthError | null>;
     signOut: () => Promise<AuthError | null>;
 }
@@ -35,8 +35,12 @@ export const AuthProvider = ({children} : {children: React.ReactNode}) => {
     }
 
     const signUp = async (email: string, password: string) => {
-        const { error } = await createClient().auth.signUp({ email, password });
-        return error;
+        const { data, error } = await createClient().auth.signUp({ 
+            email, 
+            password,
+            options: { emailRedirectTo: `${window.location.origin}/`},
+        });
+        return { error, needsConfirmation: !error && !data.session};
     }
 
     const signOut = async () => {

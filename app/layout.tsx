@@ -3,6 +3,7 @@ import { Instrument_Sans, Outfit } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/app/components/AuthContext";
 import Header from "@/app/components/Header";
+import Footer from "@/app/components/Footer";
 
 const instrumentSans = Instrument_Sans({
   variable: "--font-instrument-sans",
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <Header />
           {children}
+          <Footer />
         </AuthProvider>
       </body>
     </html>

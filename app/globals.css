@@ -10,6 +10,14 @@
   --color-neutral-transparent: rgb(233 233 218 / 50%);
 
   --color-primary: #fb1a4a;
+
+  --text-small: 0.75rem; /* 12px */
+  --text-small--line-height: 1rem;
+  --text-body: 0.875rem; /* 14px */
+  --text-button: 1rem; /* 16px */
+  --text-title: 1.25rem; /* 20px */
+
+  --radius-default: 4px;
 }
 
 @theme inline {
