@@ -18,7 +18,7 @@ function LoginLink() {
 }
 
 export default function Header() {
-    const { user, loading, signOut } = useAuth();
+    const { user, loading, signOut, profile } = useAuth();
 
     return (
         <header className="flex h-15 shrink-0 items-center justify-between border-b border-neutral-light px-4 font-sans text-button leading-5">
@@ -45,7 +45,7 @@ export default function Header() {
             {!loading && (
                 user ? (
                     <Link href={`/profile/${user.id}`} className="text-neutral-text">
-                        {user.user_metadata?.display_name ?? user.email}
+                        {profile?.display_name ?? user.email}
                     </Link>
                 ) : (
                     <LoginLink/>

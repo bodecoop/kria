@@ -4,6 +4,8 @@ import "./globals.css";
 import { AuthProvider } from "@/app/components/AuthContext";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
+import OnboardingGate from "./components/OnboardingGate";
+import { Suspense } from "react";
 
 const instrumentSans = Instrument_Sans({
   variable: "--font-instrument-sans",
@@ -27,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     className={`${instrumentSans.variable} ${outfit.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <AuthProvider>
+          <Suspense fallback={null}><OnboardingGate/></Suspense>
           <Header />
           {children}
           <Footer />

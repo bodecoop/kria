@@ -10,6 +10,23 @@ interface AuthContextType {
     signUp: (email: string, password: string) => Promise<{ error: AuthError | null; needsConfirmation: boolean }>;
     login: (email: string, password: string) => Promise<AuthError | null>;
     signOut: () => Promise<AuthError | null>;
+    profile: Profile | null;
+    saveProfile: (changes: ProfileChanges) => Promise<string | null>;
+}
+
+interface Profile {
+    id: string;
+    username: string | null;
+    display_name: string | null;
+    avatar_path: string | null;
+}
+
+interface ProfileChanges {
+    username: string;
+    display_name: string;
+    bio: string | null;
+    is_public: boolean;
+    avatar_path?: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -17,6 +34,26 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({children} : {children: React.ReactNode}) => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
+    const [savedProfile, setSavedProfile] = useState<Profile | null>(null);
+    const userId = user?.id;
+    const profile = savedProfile?.id === userId ? savedProfile : null;
+
+    useEffect(() => {
+        if (!userId) return;
+        let ignore = false;
+        createClient().from("profiles").select("id, username, display_name, avatar_path").eq("id", userId).single()
+            .then(({data}) => { if (!ignore) setSavedProfile(data); });
+        return () => { ignore = true; };
+    }, [userId]);
+
+    const saveProfile = async (changes: ProfileChanges) => {
+        if (!userId) return "You need to be logged in.";
+        const { data, error } = await createClient().from("profiles").update(changes).eq("id", userId).select("id, username, display_name, avatar_path").single();
+        if (error?.code === "23505") return "Username is already taken.";
+        if (error) return error.message;
+        setSavedProfile(data);
+        return null;
+    }
 
     useEffect(() => {
         const supabase = createClient();
@@ -49,7 +86,7 @@ export const AuthProvider = ({children} : {children: React.ReactNode}) => {
     }
 
     return (
-        <AuthContext.Provider value={{ user, loading, signUp, login, signOut }}>
+        <AuthContext.Provider value={{ user, loading, signUp, login, signOut, profile, saveProfile }}>
             {children}
         </AuthContext.Provider>
     )

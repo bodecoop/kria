@@ -10,8 +10,8 @@ export default function SignUpForm() {
   const { user, signUp } = useAuth();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [checkEmail, setCheckEmail] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [checkEmail, setCheckEmail] = useState(false);
 
   // Runs after a successful login, and for visitors who are already logged in.
   useEffect(() => {
