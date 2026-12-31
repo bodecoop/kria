@@ -20,6 +20,7 @@ export default function LoginPage() {
         className="-z-10 object-cover object-[50%_72%]"
       />
       <LoginForm />
+      
     </main>
   );
 }
